@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.LostInSpacexoxo/multi-exchange-dca-envelope-mcp",
+  "description": "Volatility-adjusted spot DCA bands, durable tranche budgets and guarded limit orders.",
+  "repository": {
+    "url": "https://github.com/LostInSpacexoxo/multi-exchange-dca-envelope-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "multi-exchange-dca-envelope-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "packageArguments": [{ "type": "positional", "value": "serve" }]
+    }
+  ]
+}
