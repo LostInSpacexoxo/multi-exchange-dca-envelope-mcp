@@ -263,8 +263,18 @@ async function load(venue: Venue, asset: Asset): Promise<Market> {
 export async function fetchMarket(venue: Venue, asset: Asset = "BTC") {
   try {
     return await load(venue, asset)
-  } catch {
-    throw Error("Public market unavailable")
+  } catch (error) {
+    const { code, status, response } = error as {
+      code?: unknown
+      status?: number
+      response?: { status?: number }
+    }
+    const reason = [response?.status, status, code].find((v) =>
+      /^(?:[45]\d\d|E[A-Z_]{3,30}|UNABLE_TO_VERIFY_LEAF_SIGNATURE|CERT_HAS_EXPIRED)$/.test(String(v)),
+    )
+    throw Error(
+      reason ? `Public market unavailable (${reason})` : "Public market unavailable or invalid",
+    )
   }
 }
 export async function getBands(input: z.input<typeof bandsSchema> = {}) {
@@ -274,8 +284,8 @@ export async function getBands(input: z.input<typeof bandsSchema> = {}) {
       try {
         const { price, candles, symbol } = await fetchMarket(v, settings.asset)
         return { venue: v, symbol, ...bands(candles, price, settings) }
-      } catch {
-        return { venue: v, error: "Public market unavailable or invalid" }
+      } catch (e) {
+        return { venue: v, error: e instanceof Error ? e.message : "Invalid market" }
       }
     }),
   )
