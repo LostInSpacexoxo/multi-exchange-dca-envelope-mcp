@@ -262,9 +262,10 @@ async function load(venue: Venue, asset: Asset): Promise<Market> {
 }
 export async function fetchMarket(venue: Venue, asset: Asset = "BTC") {
   try {
+    if (!venues.includes(venue) || !["BTC", "ETH"].includes(asset)) throw Error("Invalid market")
     return await load(venue, asset)
   } catch (error) {
-    const { code, status, response } = error as {
+    const { code, status, response } = (error ?? {}) as {
       code?: unknown
       status?: number
       response?: { status?: number }

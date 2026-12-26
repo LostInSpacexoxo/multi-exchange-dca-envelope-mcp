@@ -62,16 +62,17 @@ export class Scheduler {
     this.#live = live === true
     this.#db = new DatabaseSync(resolve(journal))
     this.#db.exec(`
- PRAGMA busy_timeout=5000;
- PRAGMA synchronous=FULL;
- CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY, config TEXT NOT NULL) STRICT;
- CREATE TABLE IF NOT EXISTS entries(
- id TEXT NOT NULL REFERENCES plans(id), checkpoint INTEGER NOT NULL, at INTEGER NOT NULL,
- state TEXT NOT NULL,price TEXT NOT NULL,quantity TEXT NOT NULL,notional TEXT NOT NULL,
- owner TEXT NOT NULL, orderId TEXT, assetId INTEGER, PRIMARY KEY(id,checkpoint)) STRICT;
- CREATE INDEX IF NOT EXISTS recent ON entries(at);
- CREATE INDEX IF NOT EXISTS outstanding ON entries(state);
- `)
+      PRAGMA busy_timeout=5000;
+      PRAGMA synchronous=FULL;
+      CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY, config TEXT NOT NULL) STRICT;
+      CREATE TABLE IF NOT EXISTS entries(
+        id TEXT NOT NULL REFERENCES plans(id), checkpoint INTEGER NOT NULL, at INTEGER NOT NULL,
+        state TEXT NOT NULL, price TEXT NOT NULL, quantity TEXT NOT NULL, notional TEXT NOT NULL,
+        owner TEXT NOT NULL, orderId TEXT, assetId INTEGER, PRIMARY KEY(id, checkpoint)
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS recent ON entries(at);
+      CREATE INDEX IF NOT EXISTS outstanding ON entries(state);
+    `)
   }
   close() {
     this.#db.close()
@@ -152,11 +153,13 @@ export class Scheduler {
     if (args.checkpoint !== undefined && args.checkpoint !== checkpoint)
       throw Error("Expected oldest due checkpoint")
     const { venue, asset, minWidth, maxWidth, period } = plan
+    const requestedAt = Date.now()
     const market = await fetchMarket(venue, asset)
     const signal = bands(market.candles, market.price, { period, minWidth, maxWidth })
     const session = live ? connect(venue, market.symbol, market.assetId) : undefined
     if (session && signal.zone !== "above") await this.#refresh(session.owner, venue)
     const preview = this.#atomic(() => {
+      if (Date.now() - requestedAt > 15000) throw Error("Market snapshot expired")
       const current = this.status(id)
       if (current.due[0] !== checkpoint) throw Error("Checkpoint no longer due")
       const order = tranche(plan, signal.drawdown, current.remaining, market.price, market.limits)
@@ -182,7 +185,7 @@ export class Scheduler {
         daily: daily.plus(order.notional).lte(caps.daily),
         open: open < caps.open,
       }
-      const decision =
+      const decision: "buy" | "skip" | "blocked" =
         !checks.band || !checks.minimum
           ? "skip"
           : Object.values(checks).every(Boolean)

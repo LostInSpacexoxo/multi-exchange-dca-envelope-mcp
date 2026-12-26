@@ -24,6 +24,12 @@ function identifier(value: unknown) {
   if (typeof value === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(value)) return value
   throw Error("Missing order ID")
 }
+function numericId(id: string) {
+  const number = Number(id)
+  if (!Number.isSafeInteger(number) || number <= 0 || String(number) !== id)
+    throw Error("Invalid numeric order ID")
+  return number
+}
 function required(venue: Venue, suffix: string) {
   const key = `${venue.toUpperCase()}_${suffix}`
   const value = process.env[key]
@@ -32,7 +38,8 @@ function required(venue: Venue, suffix: string) {
 }
 export function connect(venue: Venue, symbol: string, assetId?: number) {
   const apiKey = venue === "hyperliquid" ? undefined : required(venue, "API_KEY")
-  const apiSecret = required(venue, venue === "hyperliquid" ? "PRIVATE_KEY" : "API_SECRET")
+  const apiSecret =
+    venue === "hyperliquid" ? required(venue, "PRIVATE_KEY") : required(venue, "API_SECRET")
   const apiPass = ["okx", "bitget", "kucoin"].includes(venue)
     ? required(venue, "API_PASSPHRASE")
     : undefined
@@ -138,7 +145,7 @@ export function connect(venue: Venue, symbol: string, assetId?: number) {
             )
           },
           async cancel(id) {
-            const r = await c.cancelOrders({ cancels: [{ a, o: Number(id) }] })
+            const r = await c.cancelOrders({ cancels: [{ a, o: numericId(id) }] })
             return r.status === "ok" && r.response.data.statuses[0] === "success"
           },
           async closed(oid) {
@@ -209,11 +216,11 @@ export function connect(venue: Venue, symbol: string, assetId?: number) {
             return identifier(r.orderId)
           },
           async cancel(id) {
-            const r = await c.cancelOrder({ orderId: Number(id), symbol })
+            const r = await c.cancelOrder({ orderId: numericId(id), symbol })
             return String(r.orderId) === id && r.status === "CANCELED"
           },
           async closed(id) {
-            const r = await c.getOrder({ orderId: Number(id), symbol })
+            const r = await c.getOrder({ orderId: numericId(id), symbol })
             return (
               String(r.orderId) === id &&
               ["FILLED", "CANCELED", "EXPIRED", "REJECTED"].includes(r.status)

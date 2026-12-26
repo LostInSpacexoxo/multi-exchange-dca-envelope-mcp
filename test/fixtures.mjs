@@ -18,7 +18,7 @@ export function credentials(venue) {
   return Object.fromEntries(Object.entries(values).map(([k, v]) => [prefix + k, v]))
 }
 const day = 86400000
-function response({ path, body }, config) {
+function response({ path, body, method }, config) {
   const price = String(config.price ?? 100)
   const rows = Array.from({ length: 64 }, (_, i) => [
     Math.floor(Date.now() / day) * day - i * day,
@@ -61,7 +61,7 @@ function response({ path, body }, config) {
       })
     case "/api/v1/hf/orders":
     case "/api/v1/hf/orders/12345":
-      return kucoin({ orderId: id })
+      return kucoin(method === "GET" ? { id, active: false } : { orderId: id })
     case "/api/v3/brokerage/market/products/BTC-USD/candles":
       return { candles: seconds.map(([start, , high, low, close]) => ({ start, high, low, close })) }
     case "/api/v3/brokerage/market/products/BTC-USD":
@@ -72,12 +72,15 @@ function response({ path, body }, config) {
         base_min_size: "0.0001",
         quote_min_size: "1",
       }
+    case "/api/v3/brokerage/orders/historical/12345":
+      return { order: { order_id: id, status: "FILLED" } }
     case "/api/v3/brokerage/orders":
       return { success: true, success_response: { order_id: id } }
     case "/api/v3/brokerage/orders/batch_cancel":
       return { results: [{ success: true, order_id: id }] }
     case "/info":
       return {
+        orderStatus: { status: "order", order: { status: "filled", order: { oid: +id } } },
         userRole: { role: "user" },
         maxBuilderFee: config.fee ?? 100,
         allMids: { "@1": price },
@@ -108,6 +111,8 @@ function response({ path, body }, config) {
       return kraken({
         XXBTZUSD: { tick_size: "0.01", lot_decimals: 4, ordermin: "0.0001", costmin: "1" },
       })
+    case "/0/private/QueryOrders":
+      return kraken({ [id]: { status: "closed" } })
     case "/0/private/AddOrder":
       return kraken({ txid: [id] })
     case "/0/private/CancelOrder":
@@ -118,6 +123,8 @@ function response({ path, body }, config) {
       return { status: "ok", tick: { close: +price } }
     case "/v1/settings/common/market-symbols":
       return htx([{ symbol: "btcusdt", pp: 2, ap: 4, minov: 1 }])
+    case "/v1/order/orders/12345":
+      return htx({ id: +id, state: "partial-canceled" })
     case "/v1/order/orders/place":
     case "/v1/order/orders/12345/submitcancel":
       return htx(id)
@@ -150,6 +157,8 @@ function response({ path, body }, config) {
           lotSizeFilter: { basePrecision: "0.0001", minOrderQty: "0.0001", minOrderAmt: "1" },
         },
       ])
+    case "/v5/order/history":
+      return bybit([{ orderId: id, orderStatus: "PartiallyFilledCanceled" }])
     case "/v5/order/create":
     case "/v5/order/cancel":
       return { retCode: 0, retMsg: "OK", result: { orderId: id } }
@@ -161,7 +170,7 @@ function response({ path, body }, config) {
       return okx([{ tickSz: "0.01", lotSz: "0.0001", minSz: "0.0001" }])
     case "/api/v5/trade/order":
     case "/api/v5/trade/cancel-order":
-      return okx([{ ordId: id, sCode: "0" }])
+      return okx([method === "GET" ? { ordId: id, state: "filled" } : { ordId: id, sCode: "0" }])
     case "/api/v2/spot/market/candles":
       return bitget(list)
     case "/api/v2/spot/market/tickers":
@@ -170,6 +179,8 @@ function response({ path, body }, config) {
       return bitget([
         { pricePrecision: "2", quantityPrecision: "4", minTradeAmount: "0.0001", minTradeUSDT: "1" },
       ])
+    case "/api/v2/spot/trade/orderInfo":
+      return bitget([{ orderId: id, status: "filled" }])
     case "/api/v2/spot/trade/place-order":
     case "/api/v2/spot/trade/cancel-order":
       return bitget({ orderId: id })

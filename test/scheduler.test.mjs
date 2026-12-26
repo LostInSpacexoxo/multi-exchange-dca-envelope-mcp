@@ -108,3 +108,18 @@ test("skip above envelope and below minimum only consumes confirmed checkpoints"
   assert.equal(s.status("a").remaining, "1")
   assert.ok(calls.every((c) => c.method === "GET"))
 })
+test("a failed second venue stays reserved without replaying either leg", async (t) => {
+  const { s, config, calls, open } = await setup(t)
+  Object.assign(process.env, credentials("kraken"))
+  s.schedule({ ...plan, venue: "kraken", id: "second" })
+  assert.equal((await s.runDue(buy(0))).state, "open")
+  config.drop = "/0/private/AddOrder"
+  assert.equal((await s.runDue(buy(0, "second"))).state, "unknown")
+  const restarted = open()
+  for (const id of ["a", "second"]) {
+    assert.equal(restarted.status(id).remaining, "900")
+    await assert.rejects(restarted.runDue(buy(0, id)))
+  }
+  assert.equal((await restarted.runDue(buy(1))).checks.hour, false)
+  assert.equal(calls.filter((c) => c.method === "POST").length, 2)
+})

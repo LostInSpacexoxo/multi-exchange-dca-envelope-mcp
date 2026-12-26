@@ -22,17 +22,21 @@ function hints(
 }
 const read = hints(true, false, true, false)
 const write = hints(false, true, true, true)
-export function makeServer(s: Scheduler) {
+function makeServer(s: Scheduler, pending: Set<Promise<unknown>>) {
   const server = new McpServer({ name: "multi-exchange-dca-envelope-mcp", version: "0.1.0" })
   async function result(fn: () => unknown) {
+    const task = Promise.resolve().then(fn)
+    pending.add(task)
     try {
-      const value = await fn()
+      const value = await task
       return {
         content: [{ type: "text" as const, text: JSON.stringify(value) }],
         structuredContent: { result: value },
       }
     } catch (e) {
       return { isError: true, content: [{ type: "text" as const, text: safeError(e) }] }
+    } finally {
+      pending.delete(task)
     }
   }
   server.registerTool(
@@ -113,6 +117,7 @@ async function request(
   res: ServerResponse,
   s: Scheduler,
   host: string,
+  pending: Set<Promise<unknown>>,
   token?: string,
 ) {
   const port = req.socket.localPort
@@ -154,7 +159,7 @@ async function request(
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   })
-  const server = makeServer(s)
+  const server = makeServer(s, pending)
   res.once("close", () => void server.close())
   await server.connect(transport)
   await transport.handleRequest(req, res, body)
@@ -167,6 +172,7 @@ export async function serve(
     port = 8787,
   }: { http?: boolean; host?: string; port?: number } = {},
 ) {
+  const pending = new Set<Promise<unknown>>()
   let stop: () => Promise<void>
   if (http) {
     const token = process.env.DCA_HTTP_TOKEN?.trim()
@@ -174,7 +180,7 @@ export async function serve(
     if (!token && host !== "127.0.0.1" && host !== "::1")
       throw Error("DCA_HTTP_TOKEN required for remote HTTP")
     const listener = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, (req, res) => {
-      request(req, res, s, host, token).catch(() => {
+      request(req, res, s, host, pending, token).catch(() => {
         if (!res.headersSent) reject(res, 500)
         else res.end()
       })
@@ -190,7 +196,7 @@ export async function serve(
       clearTimeout(timer)
     }
   } else {
-    const server = makeServer(s)
+    const server = makeServer(s, pending)
     await server.connect(
       new StdioServerTransport(process.stdin, process.stdout, { maxBufferSize: maxBytes }),
     )
@@ -205,4 +211,6 @@ export async function serve(
   })
   process.stdin.pause()
   await stop()
+  // Allow signed operations already in flight to persist their outcomes before closing SQLite.
+  await Promise.allSettled(pending)
 }

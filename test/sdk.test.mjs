@@ -120,3 +120,11 @@ test("one broken ticker does not suppress other venues", async (t) => {
     ["gateio"],
   )
 })
+test("terminal status lookup through every SDK", async (t) => {
+  await mock(t)
+  for (const venue of venues) {
+    Object.assign(process.env, credentials(venue))
+    const { broker } = connect(venue, symbolFor(venue, "BTC"), 10001)
+    assert.equal(await broker.closed("12345").catch(() => false), true, venue)
+  }
+})

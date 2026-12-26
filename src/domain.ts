@@ -89,6 +89,7 @@ export function bands(history: Candle[], price: number, settings: z.input<typeof
   const upper = anchor * (1 + width),
     lower = anchor * (1 - width)
   if (![upper, lower, volatility].every(Number.isFinite)) throw Error("Invalid bands")
+  const zone = price > upper ? "above" : price < lower ? "below" : "inside"
   return {
     price,
     anchor,
@@ -99,8 +100,8 @@ export function bands(history: Candle[], price: number, settings: z.input<typeof
     lower,
     peak,
     drawdown: Math.max(0, 1 - price / peak),
-    zone: price > upper ? "above" : price < lower ? "below" : "inside",
-  }
+    zone,
+  } as const
 }
 export function checkpoints(input: ScheduleInput) {
   const p = planSchema.parse(input)

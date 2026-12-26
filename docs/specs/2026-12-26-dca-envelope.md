@@ -11,3 +11,6 @@ Public failures are isolated. A restart cannot duplicate a reservation. Budget, 
 
 ## Test plan
 Exercise math, journal races and failures, CLI, ESM, local HTTP SDK fixtures including signed attribution, and both spawned MCP transports offline. Run gated public sessions separately and record actual results. Check types, lint, build and an isolated tarball consumer.
+
+## Execution details
+Support BTC and ETH spot, including UBTC and UETH on Hyperliquid. Bind each live confirmation to a zero-based checkpoint. Multiple legs require separate confirmations and share one journal. A later leg failure cannot undo an earlier reservation. Retain the entire submitted notional even after a partial fill or cancellation. Refresh known order IDs for matching credentials during confirmed buys and release slots only on a terminal response. Test a disconnect between legs and each SDK's status lookup.
