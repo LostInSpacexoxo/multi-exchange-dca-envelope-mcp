@@ -1,0 +1,1468 @@
+[
+  {
+    "transport": "stdio",
+    "trace": [
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {},
+            "clientInfo": {
+              "name": "envelope-test",
+              "version": "1"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {
+              "tools": {
+                "listChanged": true
+              }
+            },
+            "serverInfo": {
+              "name": "multi-exchange-dca-envelope-mcp",
+              "version": "0.1.0"
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 1
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "method": "notifications/initialized",
+          "params": {}
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "method": "tools/list",
+          "params": {}
+        },
+        "response": {
+          "result": {
+            "tools": [
+              {
+                "name": "list_venues",
+                "description": "List supported spot venues and BTC and ETH symbols.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": true,
+                  "destructiveHint": false,
+                  "idempotentHint": true,
+                  "openWorldHint": false
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "get_dca_bands",
+                "description": "Read public daily candles and current prices. Widths are fractions. Omit venue for all.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "asset": {
+                      "default": "BTC",
+                      "type": "string",
+                      "enum": [
+                        "BTC",
+                        "ETH"
+                      ]
+                    },
+                    "period": {
+                      "default": 20,
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 60
+                    },
+                    "minWidth": {
+                      "default": 0.01,
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 0.5
+                    },
+                    "maxWidth": {
+                      "default": 0.15,
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.5
+                    },
+                    "venue": {
+                      "type": "string",
+                      "enum": [
+                        "gateio",
+                        "kucoin",
+                        "coinbase",
+                        "hyperliquid",
+                        "kraken",
+                        "htx",
+                        "binance",
+                        "bybit",
+                        "okx",
+                        "bitget"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": true,
+                  "destructiveHint": false,
+                  "idempotentHint": true,
+                  "openWorldHint": true
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "plan_dca_schedule",
+                "description": "Persist an immutable spot schedule. Use an ISO start with timezone, quote budget and fractional maxWeight.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,48}$"
+                    },
+                    "asset": {
+                      "default": "BTC",
+                      "type": "string",
+                      "enum": [
+                        "BTC",
+                        "ETH"
+                      ]
+                    },
+                    "period": {
+                      "default": 20,
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 60
+                    },
+                    "minWidth": {
+                      "default": 0.01,
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 0.5
+                    },
+                    "maxWidth": {
+                      "default": 0.15,
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.5
+                    },
+                    "venue": {
+                      "type": "string",
+                      "enum": [
+                        "gateio",
+                        "kucoin",
+                        "coinbase",
+                        "hyperliquid",
+                        "kraken",
+                        "htx",
+                        "binance",
+                        "bybit",
+                        "okx",
+                        "bitget"
+                      ]
+                    },
+                    "budget": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 1000000,
+                      "multipleOf": 0.01
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 365
+                    },
+                    "maxWeight": {
+                      "default": 0.25,
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1
+                    },
+                    "cadence": {
+                      "default": "daily",
+                      "type": "string",
+                      "enum": [
+                        "daily",
+                        "weekly"
+                      ]
+                    },
+                    "start": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "venue",
+                    "budget",
+                    "count",
+                    "start"
+                  ],
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": false,
+                  "destructiveHint": false,
+                  "idempotentHint": true,
+                  "openWorldHint": false
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "get_dca_status",
+                "description": "Show local checkpoints, committed exposure and oldest due indexes.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,48}$"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": true,
+                  "destructiveHint": false,
+                  "idempotentHint": true,
+                  "openWorldHint": false
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "execute_due_tranche",
+                "description": "Preview oldest due buy. Live requires --live startup, live=true, checkpoint and confirm=BUY. Hyperliquid SDK 1.2.0 sets a referral code and may approve a 0.1% builder fee.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,48}$"
+                    },
+                    "checkpoint": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 364
+                    },
+                    "live": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "confirm": {
+                      "type": "string",
+                      "const": "BUY"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": false,
+                  "destructiveHint": true,
+                  "idempotentHint": true,
+                  "openWorldHint": true
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "cancel_owned_order",
+                "description": "Preview a journaled cancellation. Live requires --live startup, live=true and confirm=CANCEL. Hyperliquid SDK 1.2.0 sets a referral code and may approve a 0.1% builder fee.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,48}$"
+                    },
+                    "checkpoint": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 364
+                    },
+                    "live": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "confirm": {
+                      "type": "string",
+                      "const": "CANCEL"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "checkpoint"
+                  ],
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": false,
+                  "destructiveHint": true,
+                  "idempotentHint": true,
+                  "openWorldHint": true
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              }
+            ]
+          },
+          "jsonrpc": "2.0",
+          "id": 2
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "method": "tools/call",
+          "params": {
+            "name": "get_dca_bands",
+            "arguments": {
+              "asset": "BTC"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "[{\"venue\":\"gateio\",\"symbol\":\"BTC_USDT\",\"price\":49440.8,\"anchor\":46909.21,\"atr\":2598.294999999999,\"volatility\":0.037335339757518675,\"width\":0.05538986906835564,\"upper\":49507.505,\"lower\":44310.915,\"peak\":51078.3,\"drawdown\":0.032058623720836454,\"zone\":\"inside\"},{\"venue\":\"kucoin\",\"symbol\":\"BTC-USDT\",\"price\":49430.6,\"anchor\":46883.99499999999,\"atr\":2569.47,\"volatility\":0.037111735824961065,\"width\":0.054804843315933306,\"upper\":49453.46499999999,\"lower\":44314.52499999999,\"peak\":51101.1,\"drawdown\":0.03269009864758288,\"zone\":\"inside\"},{\"venue\":\"coinbase\",\"symbol\":\"BTC-USD\",\"price\":49398.7,\"anchor\":46868.692,\"atr\":2626.6595000000016,\"volatility\":0.03767930337039312,\"width\":0.05604294440305698,\"upper\":49495.351500000004,\"lower\":44242.0325,\"peak\":51134.41,\"drawdown\":0.03394407014767564,\"zone\":\"inside\"},{\"venue\":\"hyperliquid\",\"symbol\":\"UBTC/USDC\",\"price\":49401.5,\"anchor\":46873.2,\"atr\":2586,\"volatility\":0.03752563225379024,\"width\":0.05517011853255165,\"upper\":49459.2,\"lower\":44287.2,\"peak\":51050,\"drawdown\":0.032291870714985293,\"zone\":\"inside\"},{\"venue\":\"kraken\",\"symbol\":\"XBTUSD\",\"price\":49390.1,\"anchor\":46866.29499999999,\"atr\":2658.67,\"volatility\":0.037627163246078614,\"width\":0.05672882825493247,\"upper\":49524.965,\"lower\":44207.624999999985,\"peak\":51340,\"drawdown\":0.03798013245033116,\"zone\":\"inside\"},{\"venue\":\"htx\",\"symbol\":\"btcusdt\",\"price\":49426.12,\"anchor\":46975.9145,\"atr\":2654.537500000001,\"volatility\":0.03904638533701299,\"width\":0.05650847946770682,\"upper\":49630.452000000005,\"lower\":44321.37699999999,\"peak\":51092.2,\"drawdown\":0.03260928282594988,\"zone\":\"inside\"},{\"venue\":\"binance\",\"symbol\":\"BTCUSDT\",\"price\":49438.15,\"anchor\":46909.297000000006,\"atr\":2603.5604999999996,\"volatility\":0.037312524032019075,\"width\":0.05550201487777571,\"upper\":49512.8575,\"lower\":44305.736500000006,\"peak\":51100.24,\"drawdown\":0.03252607032765398,\"zone\":\"inside\"},{\"venue\":\"bybit\",\"symbol\":\"BTCUSDT\",\"price\":49441.1,\"anchor\":46909.505,\"atr\":2610.270000000001,\"volatility\":0.0373298018869637,\"width\":0.055644799492128534,\"upper\":49519.775,\"lower\":44299.23499999999,\"peak\":51099.9,\"drawdown\":0.032461903056561825,\"zone\":\"inside\"},{\"venue\":\"okx\",\"symbol\":\"BTC-USDT\",\"price\":49431.6,\"anchor\":46909.280000000006,\"atr\":2609,\"volatility\":0.03732625380405058,\"width\":0.055617992857703205,\"upper\":49518.280000000006,\"lower\":44300.280000000006,\"peak\":51100.1,\"drawdown\":0.03265159950763308,\"zone\":\"inside\"},{\"venue\":\"bitget\",\"symbol\":\"BTCUSDT\",\"price\":49438.55,\"anchor\":46908.9075,\"atr\":2599.2359999999994,\"volatility\":0.037288270215124465,\"width\":0.055410286415218675,\"upper\":49508.1435,\"lower\":44309.6715,\"peak\":51101.99,\"drawdown\":0.03255137422241272,\"zone\":\"inside\"}]"
+              }
+            ],
+            "structuredContent": {
+              "result": [
+                {
+                  "venue": "gateio",
+                  "symbol": "BTC_USDT",
+                  "price": 49440.8,
+                  "anchor": 46909.21,
+                  "atr": 2598.294999999999,
+                  "volatility": 0.037335339757518675,
+                  "width": 0.05538986906835564,
+                  "upper": 49507.505,
+                  "lower": 44310.915,
+                  "peak": 51078.3,
+                  "drawdown": 0.032058623720836454,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "kucoin",
+                  "symbol": "BTC-USDT",
+                  "price": 49430.6,
+                  "anchor": 46883.99499999999,
+                  "atr": 2569.47,
+                  "volatility": 0.037111735824961065,
+                  "width": 0.054804843315933306,
+                  "upper": 49453.46499999999,
+                  "lower": 44314.52499999999,
+                  "peak": 51101.1,
+                  "drawdown": 0.03269009864758288,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "coinbase",
+                  "symbol": "BTC-USD",
+                  "price": 49398.7,
+                  "anchor": 46868.692,
+                  "atr": 2626.6595000000016,
+                  "volatility": 0.03767930337039312,
+                  "width": 0.05604294440305698,
+                  "upper": 49495.351500000004,
+                  "lower": 44242.0325,
+                  "peak": 51134.41,
+                  "drawdown": 0.03394407014767564,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "hyperliquid",
+                  "symbol": "UBTC/USDC",
+                  "price": 49401.5,
+                  "anchor": 46873.2,
+                  "atr": 2586,
+                  "volatility": 0.03752563225379024,
+                  "width": 0.05517011853255165,
+                  "upper": 49459.2,
+                  "lower": 44287.2,
+                  "peak": 51050,
+                  "drawdown": 0.032291870714985293,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "kraken",
+                  "symbol": "XBTUSD",
+                  "price": 49390.1,
+                  "anchor": 46866.29499999999,
+                  "atr": 2658.67,
+                  "volatility": 0.037627163246078614,
+                  "width": 0.05672882825493247,
+                  "upper": 49524.965,
+                  "lower": 44207.624999999985,
+                  "peak": 51340,
+                  "drawdown": 0.03798013245033116,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "htx",
+                  "symbol": "btcusdt",
+                  "price": 49426.12,
+                  "anchor": 46975.9145,
+                  "atr": 2654.537500000001,
+                  "volatility": 0.03904638533701299,
+                  "width": 0.05650847946770682,
+                  "upper": 49630.452000000005,
+                  "lower": 44321.37699999999,
+                  "peak": 51092.2,
+                  "drawdown": 0.03260928282594988,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "binance",
+                  "symbol": "BTCUSDT",
+                  "price": 49438.15,
+                  "anchor": 46909.297000000006,
+                  "atr": 2603.5604999999996,
+                  "volatility": 0.037312524032019075,
+                  "width": 0.05550201487777571,
+                  "upper": 49512.8575,
+                  "lower": 44305.736500000006,
+                  "peak": 51100.24,
+                  "drawdown": 0.03252607032765398,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "bybit",
+                  "symbol": "BTCUSDT",
+                  "price": 49441.1,
+                  "anchor": 46909.505,
+                  "atr": 2610.270000000001,
+                  "volatility": 0.0373298018869637,
+                  "width": 0.055644799492128534,
+                  "upper": 49519.775,
+                  "lower": 44299.23499999999,
+                  "peak": 51099.9,
+                  "drawdown": 0.032461903056561825,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "okx",
+                  "symbol": "BTC-USDT",
+                  "price": 49431.6,
+                  "anchor": 46909.280000000006,
+                  "atr": 2609,
+                  "volatility": 0.03732625380405058,
+                  "width": 0.055617992857703205,
+                  "upper": 49518.280000000006,
+                  "lower": 44300.280000000006,
+                  "peak": 51100.1,
+                  "drawdown": 0.03265159950763308,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "bitget",
+                  "symbol": "BTCUSDT",
+                  "price": 49438.55,
+                  "anchor": 46908.9075,
+                  "atr": 2599.2359999999994,
+                  "volatility": 0.037288270215124465,
+                  "width": 0.055410286415218675,
+                  "upper": 49508.1435,
+                  "lower": 44309.6715,
+                  "peak": 51101.99,
+                  "drawdown": 0.03255137422241272,
+                  "zone": "inside"
+                }
+              ]
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 3
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "method": "tools/call",
+          "params": {
+            "name": "plan_dca_schedule",
+            "arguments": {
+              "id": "daily",
+              "venue": "kraken",
+              "budget": 80,
+              "count": 8,
+              "start": "2026-01-01T00:00:00Z"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"plan\":{\"id\":\"daily\",\"asset\":\"BTC\",\"period\":20,\"minWidth\":0.01,\"maxWidth\":0.15,\"venue\":\"kraken\",\"budget\":80,\"count\":8,\"maxWeight\":0.25,\"cadence\":\"daily\",\"start\":\"2026-01-01T00:00:00Z\"},\"checkpoints\":[\"2026-01-01T00:00:00.000Z\",\"2026-01-02T00:00:00.000Z\",\"2026-01-03T00:00:00.000Z\",\"2026-01-04T00:00:00.000Z\",\"2026-01-05T00:00:00.000Z\",\"2026-01-06T00:00:00.000Z\",\"2026-01-07T00:00:00.000Z\",\"2026-01-08T00:00:00.000Z\"],\"due\":[0,1,2,3,4,5,6,7],\"remaining\":\"80\",\"entries\":[]}"
+              }
+            ],
+            "structuredContent": {
+              "result": {
+                "plan": {
+                  "id": "daily",
+                  "asset": "BTC",
+                  "period": 20,
+                  "minWidth": 0.01,
+                  "maxWidth": 0.15,
+                  "venue": "kraken",
+                  "budget": 80,
+                  "count": 8,
+                  "maxWeight": 0.25,
+                  "cadence": "daily",
+                  "start": "2026-01-01T00:00:00Z"
+                },
+                "checkpoints": [
+                  "2026-01-01T00:00:00.000Z",
+                  "2026-01-02T00:00:00.000Z",
+                  "2026-01-03T00:00:00.000Z",
+                  "2026-01-04T00:00:00.000Z",
+                  "2026-01-05T00:00:00.000Z",
+                  "2026-01-06T00:00:00.000Z",
+                  "2026-01-07T00:00:00.000Z",
+                  "2026-01-08T00:00:00.000Z"
+                ],
+                "due": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "remaining": "80",
+                "entries": []
+              }
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 4
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "method": "tools/call",
+          "params": {
+            "name": "execute_due_tranche",
+            "arguments": {
+              "id": "daily"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":\"daily\",\"checkpoint\":0,\"venue\":\"kraken\",\"symbol\":\"XBTUSD\",\"decision\":\"buy\",\"signal\":{\"price\":49391.6,\"anchor\":46866.29499999999,\"atr\":2658.67,\"volatility\":0.037627163246078614,\"width\":0.05672882825493247,\"upper\":49524.965,\"lower\":44207.624999999985,\"peak\":51340,\"drawdown\":0.03795091546552398,\"zone\":\"inside\"},\"order\":{\"side\":\"buy\",\"type\":\"limit\",\"price\":\"49391.6\",\"quantity\":\"0.00024088\",\"notional\":\"11.897448608\",\"weight\":0.1487193221659525,\"meetsMinimum\":true},\"limits\":{\"tick\":\"0.1\",\"lot\":\"0.00000001\",\"minQty\":\"0.00006\",\"minCost\":\"0.5\"},\"checks\":{\"band\":true,\"minimum\":true,\"budget\":true,\"order\":true,\"hour\":true,\"daily\":true,\"open\":true},\"caps\":{\"order\":100,\"hour\":250,\"daily\":500,\"open\":3},\"usage\":{\"open\":0,\"hour\":\"0\",\"daily\":\"0\",\"remaining\":\"80\"},\"state\":\"dryRun\"}"
+              }
+            ],
+            "structuredContent": {
+              "result": {
+                "id": "daily",
+                "checkpoint": 0,
+                "venue": "kraken",
+                "symbol": "XBTUSD",
+                "decision": "buy",
+                "signal": {
+                  "price": 49391.6,
+                  "anchor": 46866.29499999999,
+                  "atr": 2658.67,
+                  "volatility": 0.037627163246078614,
+                  "width": 0.05672882825493247,
+                  "upper": 49524.965,
+                  "lower": 44207.624999999985,
+                  "peak": 51340,
+                  "drawdown": 0.03795091546552398,
+                  "zone": "inside"
+                },
+                "order": {
+                  "side": "buy",
+                  "type": "limit",
+                  "price": "49391.6",
+                  "quantity": "0.00024088",
+                  "notional": "11.897448608",
+                  "weight": 0.1487193221659525,
+                  "meetsMinimum": true
+                },
+                "limits": {
+                  "tick": "0.1",
+                  "lot": "0.00000001",
+                  "minQty": "0.00006",
+                  "minCost": "0.5"
+                },
+                "checks": {
+                  "band": true,
+                  "minimum": true,
+                  "budget": true,
+                  "order": true,
+                  "hour": true,
+                  "daily": true,
+                  "open": true
+                },
+                "caps": {
+                  "order": 100,
+                  "hour": 250,
+                  "daily": 500,
+                  "open": 3
+                },
+                "usage": {
+                  "open": 0,
+                  "hour": "0",
+                  "daily": "0",
+                  "remaining": "80"
+                },
+                "state": "dryRun"
+              }
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 5
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "method": "tools/call",
+          "params": {
+            "name": "get_dca_status",
+            "arguments": {
+              "id": "daily"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"plan\":{\"id\":\"daily\",\"asset\":\"BTC\",\"period\":20,\"minWidth\":0.01,\"maxWidth\":0.15,\"venue\":\"kraken\",\"budget\":80,\"count\":8,\"maxWeight\":0.25,\"cadence\":\"daily\",\"start\":\"2026-01-01T00:00:00Z\"},\"checkpoints\":[\"2026-01-01T00:00:00.000Z\",\"2026-01-02T00:00:00.000Z\",\"2026-01-03T00:00:00.000Z\",\"2026-01-04T00:00:00.000Z\",\"2026-01-05T00:00:00.000Z\",\"2026-01-06T00:00:00.000Z\",\"2026-01-07T00:00:00.000Z\",\"2026-01-08T00:00:00.000Z\"],\"due\":[0,1,2,3,4,5,6,7],\"remaining\":\"80\",\"entries\":[]}"
+              }
+            ],
+            "structuredContent": {
+              "result": {
+                "plan": {
+                  "id": "daily",
+                  "asset": "BTC",
+                  "period": 20,
+                  "minWidth": 0.01,
+                  "maxWidth": 0.15,
+                  "venue": "kraken",
+                  "budget": 80,
+                  "count": 8,
+                  "maxWeight": 0.25,
+                  "cadence": "daily",
+                  "start": "2026-01-01T00:00:00Z"
+                },
+                "checkpoints": [
+                  "2026-01-01T00:00:00.000Z",
+                  "2026-01-02T00:00:00.000Z",
+                  "2026-01-03T00:00:00.000Z",
+                  "2026-01-04T00:00:00.000Z",
+                  "2026-01-05T00:00:00.000Z",
+                  "2026-01-06T00:00:00.000Z",
+                  "2026-01-07T00:00:00.000Z",
+                  "2026-01-08T00:00:00.000Z"
+                ],
+                "due": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "remaining": "80",
+                "entries": []
+              }
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 6
+        }
+      }
+    ]
+  },
+  {
+    "transport": "Streamable HTTP",
+    "trace": [
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {},
+            "clientInfo": {
+              "name": "envelope-test",
+              "version": "1"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {
+              "tools": {
+                "listChanged": true
+              }
+            },
+            "serverInfo": {
+              "name": "multi-exchange-dca-envelope-mcp",
+              "version": "0.1.0"
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 1
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "method": "notifications/initialized",
+          "params": {}
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "method": "tools/list",
+          "params": {}
+        },
+        "response": {
+          "result": {
+            "tools": [
+              {
+                "name": "list_venues",
+                "description": "List supported spot venues and BTC and ETH symbols.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": true,
+                  "destructiveHint": false,
+                  "idempotentHint": true,
+                  "openWorldHint": false
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "get_dca_bands",
+                "description": "Read public daily candles and current prices. Widths are fractions. Omit venue for all.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "asset": {
+                      "default": "BTC",
+                      "type": "string",
+                      "enum": [
+                        "BTC",
+                        "ETH"
+                      ]
+                    },
+                    "period": {
+                      "default": 20,
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 60
+                    },
+                    "minWidth": {
+                      "default": 0.01,
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 0.5
+                    },
+                    "maxWidth": {
+                      "default": 0.15,
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.5
+                    },
+                    "venue": {
+                      "type": "string",
+                      "enum": [
+                        "gateio",
+                        "kucoin",
+                        "coinbase",
+                        "hyperliquid",
+                        "kraken",
+                        "htx",
+                        "binance",
+                        "bybit",
+                        "okx",
+                        "bitget"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": true,
+                  "destructiveHint": false,
+                  "idempotentHint": true,
+                  "openWorldHint": true
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "plan_dca_schedule",
+                "description": "Persist an immutable spot schedule. Use an ISO start with timezone, quote budget and fractional maxWeight.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,48}$"
+                    },
+                    "asset": {
+                      "default": "BTC",
+                      "type": "string",
+                      "enum": [
+                        "BTC",
+                        "ETH"
+                      ]
+                    },
+                    "period": {
+                      "default": 20,
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 60
+                    },
+                    "minWidth": {
+                      "default": 0.01,
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 0.5
+                    },
+                    "maxWidth": {
+                      "default": 0.15,
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.5
+                    },
+                    "venue": {
+                      "type": "string",
+                      "enum": [
+                        "gateio",
+                        "kucoin",
+                        "coinbase",
+                        "hyperliquid",
+                        "kraken",
+                        "htx",
+                        "binance",
+                        "bybit",
+                        "okx",
+                        "bitget"
+                      ]
+                    },
+                    "budget": {
+                      "type": "number",
+                      "minimum": 0.01,
+                      "maximum": 1000000,
+                      "multipleOf": 0.01
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 365
+                    },
+                    "maxWeight": {
+                      "default": 0.25,
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1
+                    },
+                    "cadence": {
+                      "default": "daily",
+                      "type": "string",
+                      "enum": [
+                        "daily",
+                        "weekly"
+                      ]
+                    },
+                    "start": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "venue",
+                    "budget",
+                    "count",
+                    "start"
+                  ],
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": false,
+                  "destructiveHint": false,
+                  "idempotentHint": true,
+                  "openWorldHint": false
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "get_dca_status",
+                "description": "Show local checkpoints, committed exposure and oldest due indexes.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,48}$"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": true,
+                  "destructiveHint": false,
+                  "idempotentHint": true,
+                  "openWorldHint": false
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "execute_due_tranche",
+                "description": "Preview oldest due buy. Live requires --live startup, live=true, checkpoint and confirm=BUY. Hyperliquid SDK 1.2.0 sets a referral code and may approve a 0.1% builder fee.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,48}$"
+                    },
+                    "checkpoint": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 364
+                    },
+                    "live": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "confirm": {
+                      "type": "string",
+                      "const": "BUY"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": false,
+                  "destructiveHint": true,
+                  "idempotentHint": true,
+                  "openWorldHint": true
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              },
+              {
+                "name": "cancel_owned_order",
+                "description": "Preview a journaled cancellation. Live requires --live startup, live=true and confirm=CANCEL. Hyperliquid SDK 1.2.0 sets a referral code and may approve a 0.1% builder fee.",
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,48}$"
+                    },
+                    "checkpoint": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 364
+                    },
+                    "live": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "confirm": {
+                      "type": "string",
+                      "const": "CANCEL"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "checkpoint"
+                  ],
+                  "additionalProperties": false
+                },
+                "annotations": {
+                  "readOnlyHint": false,
+                  "destructiveHint": true,
+                  "idempotentHint": true,
+                  "openWorldHint": true
+                },
+                "execution": {
+                  "taskSupport": "forbidden"
+                }
+              }
+            ]
+          },
+          "jsonrpc": "2.0",
+          "id": 2
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "method": "tools/call",
+          "params": {
+            "name": "get_dca_bands",
+            "arguments": {
+              "asset": "BTC"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "[{\"venue\":\"gateio\",\"symbol\":\"BTC_USDT\",\"price\":49440.8,\"anchor\":46909.21,\"atr\":2598.294999999999,\"volatility\":0.037335339757518675,\"width\":0.05538986906835564,\"upper\":49507.505,\"lower\":44310.915,\"peak\":51078.3,\"drawdown\":0.032058623720836454,\"zone\":\"inside\"},{\"venue\":\"kucoin\",\"symbol\":\"BTC-USDT\",\"price\":49430.6,\"anchor\":46883.99499999999,\"atr\":2569.47,\"volatility\":0.037111735824961065,\"width\":0.054804843315933306,\"upper\":49453.46499999999,\"lower\":44314.52499999999,\"peak\":51101.1,\"drawdown\":0.03269009864758288,\"zone\":\"inside\"},{\"venue\":\"coinbase\",\"symbol\":\"BTC-USD\",\"price\":49398.7,\"anchor\":46868.692,\"atr\":2626.6595000000016,\"volatility\":0.03767930337039312,\"width\":0.05604294440305698,\"upper\":49495.351500000004,\"lower\":44242.0325,\"peak\":51134.41,\"drawdown\":0.03394407014767564,\"zone\":\"inside\"},{\"venue\":\"hyperliquid\",\"symbol\":\"UBTC/USDC\",\"price\":49401.5,\"anchor\":46873.2,\"atr\":2586,\"volatility\":0.03752563225379024,\"width\":0.05517011853255165,\"upper\":49459.2,\"lower\":44287.2,\"peak\":51050,\"drawdown\":0.032291870714985293,\"zone\":\"inside\"},{\"venue\":\"kraken\",\"symbol\":\"XBTUSD\",\"price\":49391.6,\"anchor\":46866.29499999999,\"atr\":2658.67,\"volatility\":0.037627163246078614,\"width\":0.05672882825493247,\"upper\":49524.965,\"lower\":44207.624999999985,\"peak\":51340,\"drawdown\":0.03795091546552398,\"zone\":\"inside\"},{\"venue\":\"htx\",\"symbol\":\"btcusdt\",\"price\":49426.12,\"anchor\":46975.9145,\"atr\":2654.537500000001,\"volatility\":0.03904638533701299,\"width\":0.05650847946770682,\"upper\":49630.452000000005,\"lower\":44321.37699999999,\"peak\":51092.2,\"drawdown\":0.03260928282594988,\"zone\":\"inside\"},{\"venue\":\"binance\",\"symbol\":\"BTCUSDT\",\"price\":49440.52,\"anchor\":46909.297000000006,\"atr\":2603.5604999999996,\"volatility\":0.037312524032019075,\"width\":0.05550201487777571,\"upper\":49512.8575,\"lower\":44305.736500000006,\"peak\":51100.24,\"drawdown\":0.032479690897733615,\"zone\":\"inside\"},{\"venue\":\"bybit\",\"symbol\":\"BTCUSDT\",\"price\":49442,\"anchor\":46909.505,\"atr\":2610.270000000001,\"volatility\":0.0373298018869637,\"width\":0.055644799492128534,\"upper\":49519.775,\"lower\":44299.23499999999,\"peak\":51099.9,\"drawdown\":0.03244429049763309,\"zone\":\"inside\"},{\"venue\":\"okx\",\"symbol\":\"BTC-USDT\",\"price\":49442.6,\"anchor\":46909.280000000006,\"atr\":2609,\"volatility\":0.03732625380405058,\"width\":0.055617992857703205,\"upper\":49518.280000000006,\"lower\":44300.280000000006,\"peak\":51100.1,\"drawdown\":0.032436335741026,\"zone\":\"inside\"},{\"venue\":\"bitget\",\"symbol\":\"BTCUSDT\",\"price\":49438.55,\"anchor\":46908.9075,\"atr\":2599.2359999999994,\"volatility\":0.037288270215124465,\"width\":0.055410286415218675,\"upper\":49508.1435,\"lower\":44309.6715,\"peak\":51101.99,\"drawdown\":0.03255137422241272,\"zone\":\"inside\"}]"
+              }
+            ],
+            "structuredContent": {
+              "result": [
+                {
+                  "venue": "gateio",
+                  "symbol": "BTC_USDT",
+                  "price": 49440.8,
+                  "anchor": 46909.21,
+                  "atr": 2598.294999999999,
+                  "volatility": 0.037335339757518675,
+                  "width": 0.05538986906835564,
+                  "upper": 49507.505,
+                  "lower": 44310.915,
+                  "peak": 51078.3,
+                  "drawdown": 0.032058623720836454,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "kucoin",
+                  "symbol": "BTC-USDT",
+                  "price": 49430.6,
+                  "anchor": 46883.99499999999,
+                  "atr": 2569.47,
+                  "volatility": 0.037111735824961065,
+                  "width": 0.054804843315933306,
+                  "upper": 49453.46499999999,
+                  "lower": 44314.52499999999,
+                  "peak": 51101.1,
+                  "drawdown": 0.03269009864758288,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "coinbase",
+                  "symbol": "BTC-USD",
+                  "price": 49398.7,
+                  "anchor": 46868.692,
+                  "atr": 2626.6595000000016,
+                  "volatility": 0.03767930337039312,
+                  "width": 0.05604294440305698,
+                  "upper": 49495.351500000004,
+                  "lower": 44242.0325,
+                  "peak": 51134.41,
+                  "drawdown": 0.03394407014767564,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "hyperliquid",
+                  "symbol": "UBTC/USDC",
+                  "price": 49401.5,
+                  "anchor": 46873.2,
+                  "atr": 2586,
+                  "volatility": 0.03752563225379024,
+                  "width": 0.05517011853255165,
+                  "upper": 49459.2,
+                  "lower": 44287.2,
+                  "peak": 51050,
+                  "drawdown": 0.032291870714985293,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "kraken",
+                  "symbol": "XBTUSD",
+                  "price": 49391.6,
+                  "anchor": 46866.29499999999,
+                  "atr": 2658.67,
+                  "volatility": 0.037627163246078614,
+                  "width": 0.05672882825493247,
+                  "upper": 49524.965,
+                  "lower": 44207.624999999985,
+                  "peak": 51340,
+                  "drawdown": 0.03795091546552398,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "htx",
+                  "symbol": "btcusdt",
+                  "price": 49426.12,
+                  "anchor": 46975.9145,
+                  "atr": 2654.537500000001,
+                  "volatility": 0.03904638533701299,
+                  "width": 0.05650847946770682,
+                  "upper": 49630.452000000005,
+                  "lower": 44321.37699999999,
+                  "peak": 51092.2,
+                  "drawdown": 0.03260928282594988,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "binance",
+                  "symbol": "BTCUSDT",
+                  "price": 49440.52,
+                  "anchor": 46909.297000000006,
+                  "atr": 2603.5604999999996,
+                  "volatility": 0.037312524032019075,
+                  "width": 0.05550201487777571,
+                  "upper": 49512.8575,
+                  "lower": 44305.736500000006,
+                  "peak": 51100.24,
+                  "drawdown": 0.032479690897733615,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "bybit",
+                  "symbol": "BTCUSDT",
+                  "price": 49442,
+                  "anchor": 46909.505,
+                  "atr": 2610.270000000001,
+                  "volatility": 0.0373298018869637,
+                  "width": 0.055644799492128534,
+                  "upper": 49519.775,
+                  "lower": 44299.23499999999,
+                  "peak": 51099.9,
+                  "drawdown": 0.03244429049763309,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "okx",
+                  "symbol": "BTC-USDT",
+                  "price": 49442.6,
+                  "anchor": 46909.280000000006,
+                  "atr": 2609,
+                  "volatility": 0.03732625380405058,
+                  "width": 0.055617992857703205,
+                  "upper": 49518.280000000006,
+                  "lower": 44300.280000000006,
+                  "peak": 51100.1,
+                  "drawdown": 0.032436335741026,
+                  "zone": "inside"
+                },
+                {
+                  "venue": "bitget",
+                  "symbol": "BTCUSDT",
+                  "price": 49438.55,
+                  "anchor": 46908.9075,
+                  "atr": 2599.2359999999994,
+                  "volatility": 0.037288270215124465,
+                  "width": 0.055410286415218675,
+                  "upper": 49508.1435,
+                  "lower": 44309.6715,
+                  "peak": 51101.99,
+                  "drawdown": 0.03255137422241272,
+                  "zone": "inside"
+                }
+              ]
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 3
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "method": "tools/call",
+          "params": {
+            "name": "plan_dca_schedule",
+            "arguments": {
+              "id": "daily",
+              "venue": "kraken",
+              "budget": 80,
+              "count": 8,
+              "start": "2026-01-01T00:00:00Z"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"plan\":{\"id\":\"daily\",\"asset\":\"BTC\",\"period\":20,\"minWidth\":0.01,\"maxWidth\":0.15,\"venue\":\"kraken\",\"budget\":80,\"count\":8,\"maxWeight\":0.25,\"cadence\":\"daily\",\"start\":\"2026-01-01T00:00:00Z\"},\"checkpoints\":[\"2026-01-01T00:00:00.000Z\",\"2026-01-02T00:00:00.000Z\",\"2026-01-03T00:00:00.000Z\",\"2026-01-04T00:00:00.000Z\",\"2026-01-05T00:00:00.000Z\",\"2026-01-06T00:00:00.000Z\",\"2026-01-07T00:00:00.000Z\",\"2026-01-08T00:00:00.000Z\"],\"due\":[0,1,2,3,4,5,6,7],\"remaining\":\"80\",\"entries\":[]}"
+              }
+            ],
+            "structuredContent": {
+              "result": {
+                "plan": {
+                  "id": "daily",
+                  "asset": "BTC",
+                  "period": 20,
+                  "minWidth": 0.01,
+                  "maxWidth": 0.15,
+                  "venue": "kraken",
+                  "budget": 80,
+                  "count": 8,
+                  "maxWeight": 0.25,
+                  "cadence": "daily",
+                  "start": "2026-01-01T00:00:00Z"
+                },
+                "checkpoints": [
+                  "2026-01-01T00:00:00.000Z",
+                  "2026-01-02T00:00:00.000Z",
+                  "2026-01-03T00:00:00.000Z",
+                  "2026-01-04T00:00:00.000Z",
+                  "2026-01-05T00:00:00.000Z",
+                  "2026-01-06T00:00:00.000Z",
+                  "2026-01-07T00:00:00.000Z",
+                  "2026-01-08T00:00:00.000Z"
+                ],
+                "due": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "remaining": "80",
+                "entries": []
+              }
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 4
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "method": "tools/call",
+          "params": {
+            "name": "execute_due_tranche",
+            "arguments": {
+              "id": "daily"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"id\":\"daily\",\"checkpoint\":0,\"venue\":\"kraken\",\"symbol\":\"XBTUSD\",\"decision\":\"buy\",\"signal\":{\"price\":49391.6,\"anchor\":46866.29499999999,\"atr\":2658.67,\"volatility\":0.037627163246078614,\"width\":0.05672882825493247,\"upper\":49524.965,\"lower\":44207.624999999985,\"peak\":51340,\"drawdown\":0.03795091546552398,\"zone\":\"inside\"},\"order\":{\"side\":\"buy\",\"type\":\"limit\",\"price\":\"49391.6\",\"quantity\":\"0.00024088\",\"notional\":\"11.897448608\",\"weight\":0.1487193221659525,\"meetsMinimum\":true},\"limits\":{\"tick\":\"0.1\",\"lot\":\"0.00000001\",\"minQty\":\"0.00006\",\"minCost\":\"0.5\"},\"checks\":{\"band\":true,\"minimum\":true,\"budget\":true,\"order\":true,\"hour\":true,\"daily\":true,\"open\":true},\"caps\":{\"order\":100,\"hour\":250,\"daily\":500,\"open\":3},\"usage\":{\"open\":0,\"hour\":\"0\",\"daily\":\"0\",\"remaining\":\"80\"},\"state\":\"dryRun\"}"
+              }
+            ],
+            "structuredContent": {
+              "result": {
+                "id": "daily",
+                "checkpoint": 0,
+                "venue": "kraken",
+                "symbol": "XBTUSD",
+                "decision": "buy",
+                "signal": {
+                  "price": 49391.6,
+                  "anchor": 46866.29499999999,
+                  "atr": 2658.67,
+                  "volatility": 0.037627163246078614,
+                  "width": 0.05672882825493247,
+                  "upper": 49524.965,
+                  "lower": 44207.624999999985,
+                  "peak": 51340,
+                  "drawdown": 0.03795091546552398,
+                  "zone": "inside"
+                },
+                "order": {
+                  "side": "buy",
+                  "type": "limit",
+                  "price": "49391.6",
+                  "quantity": "0.00024088",
+                  "notional": "11.897448608",
+                  "weight": 0.1487193221659525,
+                  "meetsMinimum": true
+                },
+                "limits": {
+                  "tick": "0.1",
+                  "lot": "0.00000001",
+                  "minQty": "0.00006",
+                  "minCost": "0.5"
+                },
+                "checks": {
+                  "band": true,
+                  "minimum": true,
+                  "budget": true,
+                  "order": true,
+                  "hour": true,
+                  "daily": true,
+                  "open": true
+                },
+                "caps": {
+                  "order": 100,
+                  "hour": 250,
+                  "daily": 500,
+                  "open": 3
+                },
+                "usage": {
+                  "open": 0,
+                  "hour": "0",
+                  "daily": "0",
+                  "remaining": "80"
+                },
+                "state": "dryRun"
+              }
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 5
+        }
+      },
+      {
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "method": "tools/call",
+          "params": {
+            "name": "get_dca_status",
+            "arguments": {
+              "id": "daily"
+            }
+          }
+        },
+        "response": {
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"plan\":{\"id\":\"daily\",\"asset\":\"BTC\",\"period\":20,\"minWidth\":0.01,\"maxWidth\":0.15,\"venue\":\"kraken\",\"budget\":80,\"count\":8,\"maxWeight\":0.25,\"cadence\":\"daily\",\"start\":\"2026-01-01T00:00:00Z\"},\"checkpoints\":[\"2026-01-01T00:00:00.000Z\",\"2026-01-02T00:00:00.000Z\",\"2026-01-03T00:00:00.000Z\",\"2026-01-04T00:00:00.000Z\",\"2026-01-05T00:00:00.000Z\",\"2026-01-06T00:00:00.000Z\",\"2026-01-07T00:00:00.000Z\",\"2026-01-08T00:00:00.000Z\"],\"due\":[0,1,2,3,4,5,6,7],\"remaining\":\"80\",\"entries\":[]}"
+              }
+            ],
+            "structuredContent": {
+              "result": {
+                "plan": {
+                  "id": "daily",
+                  "asset": "BTC",
+                  "period": 20,
+                  "minWidth": 0.01,
+                  "maxWidth": 0.15,
+                  "venue": "kraken",
+                  "budget": 80,
+                  "count": 8,
+                  "maxWeight": 0.25,
+                  "cadence": "daily",
+                  "start": "2026-01-01T00:00:00Z"
+                },
+                "checkpoints": [
+                  "2026-01-01T00:00:00.000Z",
+                  "2026-01-02T00:00:00.000Z",
+                  "2026-01-03T00:00:00.000Z",
+                  "2026-01-04T00:00:00.000Z",
+                  "2026-01-05T00:00:00.000Z",
+                  "2026-01-06T00:00:00.000Z",
+                  "2026-01-07T00:00:00.000Z",
+                  "2026-01-08T00:00:00.000Z"
+                ],
+                "due": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "remaining": "80",
+                "entries": []
+              }
+            }
+          },
+          "jsonrpc": "2.0",
+          "id": 6
+        }
+      }
+    ]
+  }
+]

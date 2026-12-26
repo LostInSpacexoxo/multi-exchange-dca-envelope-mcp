@@ -26,7 +26,7 @@ for (const http of [false, true]) {
       rows.find((r) => r.venue === "kraken" && !r.error)?.venue ??
       rows.find((r) => !r.error)?.venue ??
       example.venue
-    await wire.call("plan_dca_schedule", { ...example, venue })
+    await wire.call("plan_dca_schedule", { ...example, count: 8, venue })
     const preview = await wire.rpc("tools/call", {
       name: "execute_due_tranche",
       arguments: { id: example.id },
